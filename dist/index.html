@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rocky World — Tiny City Delivery Adventure</title>
+    <!-- Google Font 'Outfit' -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+  <script type="module" crossorigin src="/assets/index-CgFSyXhN.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-DwOQBI4E.css">
+</head>
+<body>
+    <!-- Game Container -->
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loading-content">
+            <h1 class="game-title">ROCKY CITY</h1>
+            <p class="game-subtitle">A Tiny City Delivery Adventure</p>
+            
+            <div class="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+            <div id="progress-text">0%</div>
+            
+            <p id="loading-tip">Tip: Gunakan WASD / Arrow Keys untuk bergerak.</p>
+        </div>
+    </div>
+
+    <!-- HUD Overlay -->
+    <div id="hud" class="hidden">
+        <div id="quest-info" class="glass-panel slide-in-left">
+            <h3 class="quest-title">Tidak Ada Misi</h3>
+            <p class="quest-desc">Bicaralah dengan penduduk kota.</p>
+        </div>
+        
+        <div id="inventory" class="glass-panel slide-in-right">
+            <span class="inventory-icon">✉️</span>
+            <span id="letter-count">0</span>
+        </div>
+    </div>
+
+    <!-- Dialog Overlay -->
+    <div id="dialog-overlay" class="hidden">
+        <div id="dialog-box" class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialog-speaker">
+            <div class="dialog-topbar">
+                <div id="dialog-stage-icon" class="dialog-stage-icon" aria-hidden="true">💬</div>
+                <div class="dialog-stage-copy">
+                    <span id="dialog-eyebrow">PERCAKAPAN</span>
+                    <strong id="dialog-stage-title">Penduduk Kota</strong>
+                </div>
+                <div id="dialog-status" class="dialog-status">BICARA</div>
+            </div>
+
+            <div class="dialog-scene">
+                <div id="dialog-npc-character" class="dialog-character dialog-character-npc is-speaking">
+                    <div class="portrait-ring">
+                        <div id="dialog-npc-portrait" class="character-portrait npc-portrait" aria-hidden="true">
+                            <span id="dialog-npc-emoji">👵</span>
+                        </div>
+                    </div>
+                    <strong id="dialog-npc-name">NPC</strong>
+                    <span id="dialog-npc-role">Penduduk</span>
+                </div>
+
+                <div class="dialog-conversation">
+                    <div class="dialog-speaker-line">
+                        <span class="speaking-dot"></span>
+                        <span id="dialog-speaker">NPC Name</span>
+                        <span class="dialog-says">berkata</span>
+                    </div>
+                    <div id="dialog-text">Pesan akan muncul di sini...</div>
+
+                    <div id="dialog-quest-card" class="dialog-quest-card hidden">
+                        <div class="quest-card-icon" id="dialog-quest-icon">🐔</div>
+                        <div class="quest-card-copy">
+                            <span id="dialog-quest-label">MISI BARU</span>
+                            <strong id="dialog-quest-title">Judul Misi</strong>
+                            <p id="dialog-quest-objective">Tujuan misi akan tampil di sini.</p>
+                        </div>
+                        <div class="quest-card-progress">
+                            <span>PROGRES</span>
+                            <strong id="dialog-quest-progress">0/5</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dialog-player-character" class="dialog-character dialog-character-player">
+                    <div class="portrait-ring">
+                        <div class="character-portrait player-portrait" aria-hidden="true">
+                            <span>🧑‍🚀</span>
+                        </div>
+                    </div>
+                    <strong>Rocky</strong>
+                    <span>Kurir Kota</span>
+                </div>
+            </div>
+
+            <div class="dialog-footer">
+                <div id="dialog-player-response" class="dialog-player-response hidden">
+                    <span class="response-avatar">🧑‍🚀</span>
+                    <div>
+                        <small>ROCKY</small>
+                        <p id="dialog-response-text">Aku siap membantu!</p>
+                    </div>
+                </div>
+                <div id="dialog-buttons">
+                    <!-- Tombol dinamis diatur oleh DialogSystem -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Controls (Virtual Joystick & Action Button) -->
+    <div id="mobile-controls">
+        <div id="joystick-zone"></div>
+        <button id="interact-btn" class="glass-panel">
+            <span class="interact-icon">✋</span>
+        </button>
+    </div>
+
+    <!-- Main Game Script -->
+</body>
+</html>

@@ -1,0 +1,310 @@
+import { audioManager } from '../utils/AudioManager.js';
+
+const ROLE_LABELS = {
+  baker: 'Pembuat Roti', teacher: 'Guru', police: 'Polisi', florist: 'Penjual Bunga',
+  musician: 'Musisi', grandma: 'Nenek', mayor: 'Wali Kota', shopkeeper: 'Penjaga Toko',
+  mechanic: 'Montir',
+  chicken: 'Ayam yang Hilang', cat: 'Kucing yang Hilang'
+};
+
+const ROLE_EMOJIS = {
+  baker: '👨‍🍳', teacher: '👩‍🏫', police: '👮', florist: '👩‍🌾', musician: '🧑‍🎤',
+  grandma: '👵', mayor: '🎩', shopkeeper: '🧑‍💼', mechanic: '🔧',
+  chicken: '🐔', cat: '🐈'
+};
+
+export class DialogSystem {
+  constructor() {
+    this.overlay = document.getElementById('dialog-overlay');
+    this.box = document.getElementById('dialog-box');
+    this.speakerEl = document.getElementById('dialog-speaker');
+    this.textEl = document.getElementById('dialog-text');
+    this.buttonsEl = document.getElementById('dialog-buttons');
+    this.eyebrow = document.getElementById('dialog-eyebrow');
+    this.stageTitle = document.getElementById('dialog-stage-title');
+    this.stageIcon = document.getElementById('dialog-stage-icon');
+    this.status = document.getElementById('dialog-status');
+    this.npcCharacter = document.getElementById('dialog-npc-character');
+    this.playerCharacter = document.getElementById('dialog-player-character');
+    this.npcPortrait = document.getElementById('dialog-npc-portrait');
+    this.npcEmoji = document.getElementById('dialog-npc-emoji');
+    this.npcName = document.getElementById('dialog-npc-name');
+    this.npcRole = document.getElementById('dialog-npc-role');
+    this.questCard = document.getElementById('dialog-quest-card');
+    this.questIcon = document.getElementById('dialog-quest-icon');
+    this.questLabel = document.getElementById('dialog-quest-label');
+    this.questTitle = document.getElementById('dialog-quest-title');
+    this.questObjective = document.getElementById('dialog-quest-objective');
+    this.questProgress = document.getElementById('dialog-quest-progress');
+    this.playerResponse = document.getElementById('dialog-player-response');
+    this.responseText = document.getElementById('dialog-response-text');
+
+    this.isOpen = false;
+    this.typingSpeed = 26;
+    this.typeInterval = null;
+    this.isTyping = false;
+    this.fullText = '';
+    this.currentButtons = [];
+
+    this.overlay?.addEventListener('click', (event) => {
+      if (this.isTyping && event.target.tagName !== 'BUTTON') this.skipTyping();
+    });
+  }
+
+  setupDialog(character, mode = 'talk') {
+    this.box.dataset.mode = mode;
+    this.npcName.textContent = character.name;
+    this.npcRole.textContent = ROLE_LABELS[character.role] || 'Penduduk Kota';
+    this.npcEmoji.textContent = ROLE_EMOJIS[character.role] || '🙂';
+    const color = character.config?.outfitColor ?? 0x607d8b;
+    this.npcPortrait.style.setProperty('--portrait-color', `#${Number(color).toString(16).padStart(6, '0')}`);
+    this.npcCharacter.classList.add('is-speaking');
+    this.playerCharacter.classList.remove('is-speaking');
+    this.questCard.classList.add('hidden');
+    this.playerResponse.classList.add('hidden');
+  }
+
+  setActiveSpeaker(speaker, isPlayer = speaker === 'Rocky') {
+    this.speakerEl.textContent = speaker;
+    this.playerCharacter.classList.toggle('is-speaking', isPlayer);
+    this.npcCharacter.classList.toggle('is-speaking', !isPlayer);
+    this.box.dataset.speaker = isPlayer ? 'player' : 'npc';
+  }
+
+  setStage({ eyebrow, title, icon, status }) {
+    this.eyebrow.textContent = eyebrow;
+    this.stageTitle.textContent = title;
+    this.stageIcon.textContent = icon;
+    this.status.textContent = status;
+  }
+
+  setQuestCard(quest, { label, objective, progress }) {
+    this.questIcon.textContent = quest.animal === 'chicken' ? '🐔' : quest.animal === 'cat' ? '🐈' : '📦';
+    this.questLabel.textContent = label;
+    this.questTitle.textContent = quest.item || 'Misi Pengantaran';
+    this.questObjective.textContent = objective;
+    this.questProgress.textContent = progress;
+    this.questCard.classList.remove('hidden');
+  }
+
+  setPlayerResponse(message) {
+    this.responseText.textContent = message;
+    this.playerResponse.classList.remove('hidden');
+    this.playerCharacter.classList.add('is-speaking');
+  }
+
+  clearTyping() {
+    if (this.typeInterval) clearInterval(this.typeInterval);
+    this.typeInterval = null;
+    this.isTyping = false;
+  }
+
+  skipTyping() {
+    this.clearTyping();
+    this.textEl.textContent = this.fullText;
+    this.createButtons(this.currentButtons);
+  }
+
+  show(speaker, text, buttons = []) {
+    if (!this.overlay) return;
+    this.clearTyping();
+    if (!this.box.dataset.mode) {
+      this.setupDialog({ name: speaker, role: 'mayor', config: { outfitColor: 0xffd700 } });
+      this.setStage({ eyebrow: 'PENGUMUMAN KOTA', title: 'Kabar Baik', icon: '🎉', status: 'SELESAI' });
+    }
+    this.isOpen = true;
+    this.fullText = text;
+    this.currentButtons = buttons;
+    const isPlayer = speaker === 'Rocky';
+    this.setActiveSpeaker(speaker, isPlayer);
+    if (isPlayer) this.setPlayerResponse(text);
+    else this.playerResponse.classList.add('hidden');
+    this.textEl.textContent = '';
+    this.buttonsEl.innerHTML = '';
+    this.overlay.classList.remove('hidden');
+    this.typeText(text, buttons);
+  }
+
+  typeText(text, buttons) {
+    this.isTyping = true;
+    let charIndex = 0;
+    this.typeInterval = setInterval(() => {
+      const char = text.charAt(charIndex);
+      this.textEl.textContent += char;
+      charIndex += 1;
+      if (char && char !== ' ' && charIndex % 2 === 0) audioManager.playTalk();
+      if (charIndex >= text.length) {
+        clearInterval(this.typeInterval);
+        this.typeInterval = null;
+        this.isTyping = false;
+        this.createButtons(buttons);
+      }
+    }, this.typingSpeed);
+  }
+
+  createButtons(buttons) {
+    if (!buttons?.length) return;
+    this.buttonsEl.innerHTML = '';
+    buttons.forEach((buttonInfo) => {
+      const button = document.createElement('button');
+      button.textContent = buttonInfo.label;
+      button.className = buttonInfo.type === 'secondary' ? 'btn-secondary' : 'btn-primary';
+      button.onclick = (event) => {
+        event.stopPropagation();
+        audioManager.playClick();
+        if (buttonInfo.close !== false) this.hide();
+        buttonInfo.action?.();
+      };
+      this.buttonsEl.appendChild(button);
+    });
+  }
+
+  showAnnouncement(title, text, buttons = []) {
+    const mayor = {
+      name: 'Pak Wali',
+      role: 'mayor',
+      config: { outfitColor: 0xffd700 }
+    };
+    this.setupDialog(mayor, 'announcement');
+    this.setStage({ eyebrow: 'PENGUMUMAN KOTA', title, icon: '🎉', status: 'SELESAI' });
+    this.show(mayor.name, text, buttons);
+  }
+
+  showQuestOffer(npc, quest, onAccept, onDecline) {
+    this.setupDialog(npc, 'offer');
+    this.setStage({ eyebrow: 'PERMINTAAN BANTUAN', title: 'Quest Tersedia', icon: '❗', status: 'MISI BARU' });
+    const requiredCount = quest.requiredCount || 1;
+    this.setQuestCard(quest, { label: 'MISI BARU', objective: quest.description, progress: `0/${requiredCount}` });
+    const text = quest.type === 'animal_rescue'
+      ? `Tolong bantu aku. ${quest.description}`
+      : `Halo, Rocky! Bisakah kamu mengantarkan ${quest.item} kepada ${quest.to}?`;
+    this.show(npc.name, text, [
+      {
+        label: 'Terima Quest ✓',
+        type: 'primary',
+        close: false,
+        action: () => this.show('Rocky', quest.type === 'animal_rescue'
+          ? 'Tentu, aku akan mencarinya dan membawanya pulang dengan selamat!'
+          : `Tentu! Aku akan mengantarkan ${quest.item} kepada ${quest.to}.`, [
+          {
+            label: 'Mulai Quest →',
+            type: 'primary',
+            action: () => { audioManager.playQuestAccept(); onAccept?.(); }
+          }
+        ])
+      },
+      {
+        label: 'Nanti Dulu',
+        type: 'secondary',
+        close: false,
+        action: () => this.show('Rocky', 'Maaf, aku belum bisa membantu sekarang. Aku akan kembali lagi nanti.', [
+          { label: 'Sampai Nanti 👋', type: 'secondary', action: onDecline }
+        ])
+      }
+    ]);
+  }
+
+  showAnimalFound(animalName, quest, foundCount, requiredCount, onRescue) {
+    const allFound = foundCount >= requiredCount;
+    const animalLabel = quest.animal === 'chicken' ? 'ayam' : 'kucing';
+    this.setupDialog({
+      name: animalName,
+      role: quest.animal,
+      config: { outfitColor: quest.animal === 'chicken' ? 0xffd166 : 0xf2a65a }
+    }, 'found');
+    this.setStage({
+      eyebrow: 'HEWAN DITEMUKAN',
+      title: allFound ? 'Saatnya Kembali' : 'Pencarian Berlanjut',
+      icon: '✨',
+      status: `${foundCount}/${requiredCount}`
+    });
+    this.setQuestCard(quest, {
+      label: 'TARGET DITEMUKAN',
+      objective: allFound
+        ? `Bawa ${requiredCount > 1 ? `semua ${animalLabel}` : animalLabel} kembali kepada ${quest.to}.`
+        : `Masih ada ${requiredCount - foundCount} ${animalLabel} yang harus ditemukan.`,
+      progress: `${foundCount}/${requiredCount}`
+    });
+    const sound = quest.animal === 'chicken' ? 'Petok-petok!' : 'Meong!';
+    const message = allFound
+      ? `${sound} Kamu berhasil menemukan ${requiredCount > 1 ? `semua ${requiredCount} ${animalLabel}` : animalLabel}!`
+      : `${sound} ${animalLabel.charAt(0).toUpperCase() + animalLabel.slice(1)} ditemukan! (${foundCount}/${requiredCount})`;
+    this.show(animalName, message, [
+      {
+        label: 'Tenangkan Hewan',
+        type: 'primary',
+        close: false,
+        action: () => this.show('Rocky', allFound
+          ? `Kalian semua sudah aman. Ayo kembali kepada ${quest.to}!`
+          : `${animalLabel.charAt(0).toUpperCase() + animalLabel.slice(1)} ini sudah aman. Aku akan mencari yang lainnya!`, [
+          { label: allFound ? `Bawa ke ${quest.to} →` : 'Lanjut Cari →', type: 'primary', action: onRescue }
+        ])
+      }
+    ]);
+  }
+
+  showDeliveryComplete(npc, quest, onContinue) {
+    this.setupDialog(npc, 'complete');
+    this.setStage({ eyebrow: 'QUEST SELESAI', title: 'Bantuan Berhasil', icon: '🏆', status: 'BERHASIL' });
+    const requiredCount = quest.requiredCount || 1;
+    this.setQuestCard(quest, {
+      label: 'MISI SELESAI',
+      objective: quest.type === 'animal_rescue'
+        ? `${quest.item} sudah kembali dengan selamat.`
+        : `${quest.item} telah diterima oleh ${quest.to}.`,
+      progress: `${requiredCount}/${requiredCount}`
+    });
+    const rockyText = quest.type === 'animal_rescue'
+      ? `Aku sudah menemukan ${quest.item}. Semuanya pulang dengan aman!`
+      : `Halo, aku membawa ${quest.item} untukmu. Kirimannya sudah sampai!`;
+    const text = quest.type === 'animal_rescue'
+      ? `Syukurlah, ${quest.item} sudah kembali! Terima kasih sudah menemukan dan membawanya pulang, Rocky.`
+      : `Wah, ${quest.item} sudah sampai dengan selamat! Terima kasih banyak, Rocky.`;
+    this.show('Rocky', rockyText, [
+      {
+        label: 'Dengarkan Balasan →',
+        type: 'primary',
+        close: false,
+        action: () => this.show(npc.name, text, [
+          { label: 'Selesaikan Quest ✓', type: 'primary', action: () => { audioManager.playDeliveryComplete(); onContinue?.(); } }
+        ])
+      }
+    ]);
+  }
+
+  showGreeting(npc, onClose) {
+    this.setupDialog(npc, 'talk');
+    this.setStage({ eyebrow: 'PERCAKAPAN', title: 'Penduduk Kota', icon: '💬', status: 'BICARA' });
+    this.show(npc.name, npc.greeting || 'Halo! Semoga harimu menyenangkan.', [
+      {
+        label: 'Balas Sapaan →',
+        type: 'primary',
+        close: false,
+        action: () => this.show('Rocky', npc.rockyReply || 'Halo juga! Senang bertemu denganmu hari ini.', [
+          {
+            label: 'Lanjutkan →',
+            type: 'primary',
+            close: false,
+            action: () => this.show(npc.name, npc.followUp || 'Senang berbincang denganmu, Rocky. Semoga perjalananmu menyenangkan!', [
+              { label: 'Sampai Jumpa! 👋', type: 'primary', action: onClose }
+            ])
+          }
+        ])
+      }
+    ]);
+  }
+
+  hide() {
+    if (!this.overlay) return;
+    this.clearTyping();
+    this.overlay.classList.add('hidden');
+    this.buttonsEl.innerHTML = '';
+    this.questCard.classList.add('hidden');
+    this.playerResponse.classList.add('hidden');
+    this.fullText = '';
+    this.currentButtons = [];
+    delete this.box.dataset.mode;
+    delete this.box.dataset.speaker;
+    this.isOpen = false;
+  }
+}
