@@ -114,9 +114,6 @@ export class NPCManager {
         let distanceRange;
 
         if (spawnArea === 'city') {
-          // Pilih sisi luar trotoar jalan utama. Kandidat di persimpangan
-          // otomatis ditolak oleh isOnAsphalt(), begitu juga titik yang
-          // berimpit dengan gedung, lampu, kendaraan, atau NPC lain.
           const roadMinX = this.roads.mainRoadSpan?.minX ?? -150;
           const roadMaxX = this.roads.mainRoadSpan?.maxX ?? 150;
           x = roadMinX + EDGE_MARGIN + Math.random() * (roadMaxX - roadMinX - EDGE_MARGIN * 2);

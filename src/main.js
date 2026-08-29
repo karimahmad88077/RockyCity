@@ -211,8 +211,10 @@ function animate() {
     handleNPCInteraction(deltaTime);
   } else {
     // Zona sentuh disembunyikan saat dialog terbuka sehingga touchend tidak
-    // pernah sampai; lepas analog manual agar karakter tidak jalan terus.
+    // pernah sampai; lepas analog & jari kamera manual agar karakter tidak
+    // jalan terus dan gestur kamera tidak nyangkut di mode cubit.
     inputManager.releaseJoystick();
+    cameraController.releaseTouches();
   }
   // Dialog sudah ditutup (lewat tombol apa pun) → NPC kembali ke gerak biasa.
   if (talkingNPC && !dialogSystem.isOpen) {

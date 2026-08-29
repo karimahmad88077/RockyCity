@@ -579,7 +579,7 @@ export class NPCAnimator {
     // ------------------------------------------------------------
     // 4. ARAH PANDANG (menoleh ke pemain)
     // ------------------------------------------------------------
-    // Kepala menanggung sebagian besar putaran, dada sedikit membantu.
+   
     rig.head?.add(this.headPitch, this.headYaw * 0.72, this.headYaw * -0.06);
     rig.neck?.add(this.headPitch * 0.25, this.headYaw * 0.14, 0);
     rig.chest?.add(0, this.headYaw * 0.14 * (this.sitting ? 0.5 : 1), 0);

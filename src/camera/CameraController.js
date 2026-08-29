@@ -74,97 +74,186 @@ export class CameraController {
       this.distance = THREE.MathUtils.clamp(this.distance, this.minDistance, this.maxDistance);
     };
     
-    let previousTouch = null;
-    let activeTouchId = null;
+    // Sentuhan di zona kamera dilacak sendiri per identifier. `event.touches`
+    // tidak bisa dipakai karena memuat SEMUA jari di halaman (termasuk jempol
+    // yang sedang memegang analog kiri), sehingga sentuhan kedua di zona ini
+    // dulu salah dikira cubitan dan geseran kiri/kanan berubah jadi zoom.
+    const lookTouches = new Map();
+    let dragTouchId = null;
+    let previousDrag = null;
     let touchStartInfo = null;
-    let pinchStartDistance = 0;
-    let pinchStartCameraDistance = 0;
+    let pinchIds = null;
+    let pinchPreviousDistance = 0;
 
-    const findTouch = (touchList, identifier) => {
-      for (let i = 0; i < touchList.length; i++) {
-        if (touchList[i].identifier === identifier) return touchList[i];
-      }
-      return null;
+    const trackedDistance = (idA, idB) => {
+      const a = lookTouches.get(idA);
+      const b = lookTouches.get(idB);
+      if (!a || !b) return 0;
+      return Math.hypot(a.x - b.x, a.y - b.y);
     };
 
-    const touchDistance = (touches) => Math.hypot(
-      touches[0].clientX - touches[1].clientX,
-      touches[0].clientY - touches[1].clientY
-    );
+    /** Mulai mode cubit: butuh dua jari yang sama-sama menyentuh zona kamera. */
+    const beginPinch = () => {
+      const ids = Array.from(lookTouches.keys()).slice(0, 2);
+      if (ids.length < 2) return;
+
+      pinchIds = ids;
+      pinchPreviousDistance = trackedDistance(ids[0], ids[1]);
+
+      // Rotasi & kandidat tap dibatalkan selama cubitan berlangsung.
+      this.isDragging = false;
+      dragTouchId = null;
+      previousDrag = null;
+      touchStartInfo = null;
+    };
+
+    /**
+     * Lanjutkan gestur dengan jari yang masih menempel di zona kamera. Titik
+     * acuan di-reset ke posisi terkini supaya kamera tidak melompat saat jumlah
+     * jari berubah (mis. satu tangan lepas lalu menyentuh lagi).
+     */
+    const resumeFromRemaining = () => {
+      if (lookTouches.size >= 2) {
+        beginPinch();
+        return;
+      }
+
+      const next = lookTouches.keys().next();
+      if (next.done) {
+        this.isDragging = false;
+        dragTouchId = null;
+        previousDrag = null;
+        touchStartInfo = null;
+        return;
+      }
+
+      dragTouchId = next.value;
+      previousDrag = { ...lookTouches.get(dragTouchId) };
+      touchStartInfo = null;
+      this.isDragging = true;
+    };
+
+    const endPinch = () => {
+      pinchIds = null;
+      pinchPreviousDistance = 0;
+      resumeFromRemaining();
+    };
+
+    /**
+     * Buang semua jari yang tercatat. Dipakai saat zona kamera disembunyikan
+     * (mis. dialog terbuka) karena `touchend` tidak akan pernah terkirim; tanpa
+     * ini jari lama tetap tercatat dan sentuhan berikutnya salah dianggap
+     * cubitan sehingga geser kiri/kanan malah zoom in/out.
+     */
+    this.releaseTouches = () => {
+      lookTouches.clear();
+      pinchIds = null;
+      pinchPreviousDistance = 0;
+      dragTouchId = null;
+      previousDrag = null;
+      touchStartInfo = null;
+      this.isDragging = false;
+    };
 
     const onTouchStart = (event) => {
-      // Dua jari di zona kamera → mode pinch untuk zoom in/out.
-      if (event.touches.length >= 2) {
-        event.preventDefault();
-        this.isDragging = false;
-        activeTouchId = null;
-        previousTouch = null;
-        touchStartInfo = null;
-        pinchStartDistance = touchDistance(event.touches);
-        pinchStartCameraDistance = this.distance;
+      event.preventDefault();
+
+      for (let i = 0; i < event.changedTouches.length; i++) {
+        const touch = event.changedTouches[i];
+        lookTouches.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+      }
+
+      // Jari kedua di zona kamera → cubit untuk zoom.
+      if (lookTouches.size >= 2) {
+        beginPinch();
         return;
       }
 
       const touch = event.changedTouches[0];
       if (!touch) return;
-      event.preventDefault();
 
       this.isDragging = true;
-      activeTouchId = touch.identifier;
-      previousTouch = { x: touch.clientX, y: touch.clientY };
+      dragTouchId = touch.identifier;
+      previousDrag = { x: touch.clientX, y: touch.clientY };
       touchStartInfo = { x: touch.clientX, y: touch.clientY, time: performance.now() };
     };
 
     const onTouchMove = (event) => {
-      if (event.touches.length >= 2 && pinchStartDistance > 0) {
-        event.preventDefault();
-        const ratio = pinchStartDistance / Math.max(touchDistance(event.touches), 1);
-        this.distance = THREE.MathUtils.clamp(
-          pinchStartCameraDistance * ratio,
-          this.minDistance,
-          this.maxDistance
-        );
+      let dragTouch = null;
+      let tracked = false;
+
+      for (let i = 0; i < event.changedTouches.length; i++) {
+        const touch = event.changedTouches[i];
+        if (!lookTouches.has(touch.identifier)) continue;
+        lookTouches.set(touch.identifier, { x: touch.clientX, y: touch.clientY });
+        tracked = true;
+        if (touch.identifier === dragTouchId) dragTouch = touch;
+      }
+      if (!tracked) return;
+      event.preventDefault();
+
+      if (pinchIds) {
+        const currentDistance = trackedDistance(pinchIds[0], pinchIds[1]);
+        // Perubahan diterapkan bertahap (rasio antar-frame) agar penambahan
+        // atau pelepasan jari tidak membuat jarak kamera melompat.
+        if (currentDistance > 0 && pinchPreviousDistance > 0) {
+          this.distance = THREE.MathUtils.clamp(
+            this.distance * (pinchPreviousDistance / currentDistance),
+            this.minDistance,
+            this.maxDistance
+          );
+        }
+        pinchPreviousDistance = currentDistance;
         return;
       }
 
-      if (!this.isDragging || !previousTouch) return;
-      const touch = findTouch(event.changedTouches, activeTouchId);
-      if (!touch) return;
-      event.preventDefault();
+      if (!this.isDragging || !dragTouch || !previousDrag) return;
 
-      const deltaX = touch.clientX - previousTouch.x;
-      const deltaY = touch.clientY - previousTouch.y;
+      const deltaX = dragTouch.clientX - previousDrag.x;
+      const deltaY = dragTouch.clientY - previousDrag.y;
 
       this.orbitAngle -= deltaX * this.touchSensitivity;
       this.orbitPitch += deltaY * this.touchSensitivity;
       this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch, 0.08, Math.PI / 2.6);
 
-      previousTouch = { x: touch.clientX, y: touch.clientY };
+      previousDrag = { x: dragTouch.clientX, y: dragTouch.clientY };
     };
 
     const onTouchEnd = (event) => {
-      if (event.touches.length < 2) pinchStartDistance = 0;
+      let releasedDrag = null;
 
-      const touch = findTouch(event.changedTouches, activeTouchId);
-      if (!touch) return;
+      for (let i = 0; i < event.changedTouches.length; i++) {
+        const touch = event.changedTouches[i];
+        if (!lookTouches.delete(touch.identifier)) continue;
+        if (touch.identifier === dragTouchId) releasedDrag = touch;
+      }
+
+      // Salah satu jari cubitan lepas → kembali ke mode rotasi (bila masih ada
+      // jari yang menempel) tanpa dianggap tap.
+      if (pinchIds && (!lookTouches.has(pinchIds[0]) || !lookTouches.has(pinchIds[1]))) {
+        endPinch();
+        return;
+      }
+
+      if (!releasedDrag) return;
 
       // Sentuhan singkat & hampir tanpa geseran dianggap tap → teruskan ke
       // handler tap NPC di main.js.
       if (touchStartInfo && typeof this.onTap === 'function') {
         const dragDistance = Math.hypot(
-          touch.clientX - touchStartInfo.x,
-          touch.clientY - touchStartInfo.y
+          releasedDrag.clientX - touchStartInfo.x,
+          releasedDrag.clientY - touchStartInfo.y
         );
         const duration = performance.now() - touchStartInfo.time;
         if (dragDistance <= 12 && duration <= 350) {
-          this.onTap(touch.clientX, touch.clientY);
+          this.onTap(releasedDrag.clientX, releasedDrag.clientY);
         }
       }
 
-      this.isDragging = false;
-      activeTouchId = null;
-      previousTouch = null;
+      dragTouchId = null;
+      previousDrag = null;
       touchStartInfo = null;
+      resumeFromRemaining();
     };
 
     window.addEventListener('contextmenu', e => e.preventDefault());

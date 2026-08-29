@@ -208,21 +208,96 @@ lookZone.dispatch('touchend', touchEvent([touch(10, 700, 230)], []));
 check('drag kamera berhenti saat jari lepas', controller.isDragging === false);
 
 console.log('\n[Pinch dua jari mengubah jarak kamera]');
+// Perekam tap dipasang lebih awal untuk memastikan gestur cubit/lanjutan tidak
+// pernah salah dilaporkan sebagai tap NPC.
+let cameraTapProbe = null;
+controller.onTap = (x, y) => { cameraTapProbe = { x, y }; };
 const distanceBefore = controller.distance;
+// Browser mengirim touchstart terpisah untuk setiap jari baru.
+lookZone.dispatch('touchstart', touchEvent([touch(20, 500, 180)]));
 lookZone.dispatch('touchstart', touchEvent(
-  [touch(20, 500, 180)],
+  [touch(21, 700, 180)],
   [touch(20, 500, 180), touch(21, 700, 180)]
 ));
+check('dua jari di zona kamera membatalkan mode drag', controller.isDragging === false);
 lookZone.dispatch('touchmove', touchEvent(
   [touch(21, 900, 180)],
   [touch(20, 500, 180), touch(21, 900, 180)]
 ));
 check('jari direnggangkan → kamera mendekat', controller.distance < distanceBefore,
   `(${distanceBefore} → ${controller.distance})`);
+
+const distanceAfterSpread = controller.distance;
+lookZone.dispatch('touchmove', touchEvent(
+  [touch(21, 600, 180)],
+  [touch(20, 500, 180), touch(21, 600, 180)]
+));
+check('jari didekatkan → kamera menjauh', controller.distance > distanceAfterSpread,
+  `(${distanceAfterSpread} → ${controller.distance})`);
 check('jarak kamera tetap di rentang valid',
   controller.distance >= controller.minDistance && controller.distance <= controller.maxDistance);
-lookZone.dispatch('touchend', touchEvent([touch(20, 500, 180)], [touch(21, 900, 180)]));
-lookZone.dispatch('touchend', touchEvent([touch(21, 900, 180)], []));
+
+console.log('\n[Satu jari lepas saat cubit → lanjut memutar kamera]');
+// Regresi: dulu jari sisa masih dianggap cubitan sehingga geseran horizontal
+// malah zoom in/out, bukan memutar pandangan.
+lookZone.dispatch('touchend', touchEvent([touch(21, 600, 180)], [touch(20, 500, 180)]));
+check('jari sisa langsung mengambil alih rotasi', controller.isDragging === true);
+const distanceAfterPinch = controller.distance;
+const angleBeforeResume = controller.orbitAngle;
+lookZone.dispatch('touchmove', touchEvent([touch(20, 620, 180)], [touch(20, 620, 180)]));
+check('geser kanan memutar kamera, bukan zoom', controller.orbitAngle < angleBeforeResume,
+  `(${angleBeforeResume} → ${controller.orbitAngle})`);
+check('jarak kamera tidak berubah saat memutar',
+  Math.abs(controller.distance - distanceAfterPinch) < 1e-9,
+  `(${distanceAfterPinch} → ${controller.distance})`);
+check('pelepasan jari cubitan tidak dianggap tap', cameraTapProbe === null);
+lookZone.dispatch('touchend', touchEvent([touch(20, 620, 180)], []));
+check('semua jari lepas → drag berhenti', controller.isDragging === false);
+
+console.log('\n[Sentuh ulang setelah semua jari lepas]');
+const angleBeforeRetouch = controller.orbitAngle;
+const distanceBeforeRetouch = controller.distance;
+lookZone.dispatch('touchstart', touchEvent([touch(40, 600, 180)]));
+check('sentuhan baru kembali ke mode drag', controller.isDragging === true);
+lookZone.dispatch('touchmove', touchEvent([touch(40, 500, 180)]));
+check('geser kiri memutar kamera arah sebaliknya', controller.orbitAngle > angleBeforeRetouch,
+  `(${angleBeforeRetouch} → ${controller.orbitAngle})`);
+check('sentuhan baru tidak mengubah zoom',
+  Math.abs(controller.distance - distanceBeforeRetouch) < 1e-9);
+lookZone.dispatch('touchend', touchEvent([touch(40, 500, 180)], []));
+
+console.log('\n[Jempol analog menempel + jari kamera menyentuh ulang]');
+// Skenario laporan pemain: satu tangan lepas lalu menyentuh layar lagi saat
+// jempol kiri masih di analog. `event.touches` memuat kedua jari, sehingga versi
+// lama mengira ini cubitan → geser kiri jadi zoom in, geser kanan zoom out.
+const thumbOnMoveZone = touch(50, 120, 250);
+const angleBeforeMixed = controller.orbitAngle;
+const distanceBeforeMixed = controller.distance;
+lookZone.dispatch('touchstart', touchEvent(
+  [touch(51, 600, 180)],
+  [thumbOnMoveZone, touch(51, 600, 180)]
+));
+check('jari kamera tetap mode drag walau ada jari di zona analog',
+  controller.isDragging === true);
+lookZone.dispatch('touchmove', touchEvent(
+  [touch(51, 520, 180)],
+  [thumbOnMoveZone, touch(51, 520, 180)]
+));
+check('geser kiri memutar kamera (bukan zoom in)', controller.orbitAngle > angleBeforeMixed,
+  `(${angleBeforeMixed} → ${controller.orbitAngle})`);
+check('zoom tidak tersentuh oleh jari di zona analog',
+  Math.abs(controller.distance - distanceBeforeMixed) < 1e-9,
+  `(${distanceBeforeMixed} → ${controller.distance})`);
+
+const angleBeforeRightSwipe = controller.orbitAngle;
+lookZone.dispatch('touchmove', touchEvent(
+  [touch(51, 700, 180)],
+  [thumbOnMoveZone, touch(51, 700, 180)]
+));
+check('geser kanan memutar balik (bukan zoom out)', controller.orbitAngle < angleBeforeRightSwipe,
+  `(${angleBeforeRightSwipe} → ${controller.orbitAngle})`);
+lookZone.dispatch('touchend', touchEvent([touch(51, 700, 180)], [thumbOnMoveZone]));
+check('drag berhenti walau jari analog masih menempel', controller.isDragging === false);
 
 console.log('\n[Tap singkat di zona kamera memanggil onTap]');
 let cameraTap = null;
@@ -236,6 +311,26 @@ lookZone.dispatch('touchstart', touchEvent([touch(31, 640, 200)]));
 lookZone.dispatch('touchmove', touchEvent([touch(31, 740, 200)]));
 lookZone.dispatch('touchend', touchEvent([touch(31, 740, 200)], []));
 check('geser kamera tidak dianggap tap', cameraTap === null);
+
+console.log('\n[Jari kamera dilepas paksa saat dialog terbuka]');
+// Zona kamera disembunyikan saat dialog → touchend tidak pernah datang.
+lookZone.dispatch('touchstart', touchEvent([touch(60, 600, 180)]));
+lookZone.dispatch('touchstart', touchEvent(
+  [touch(61, 700, 180)],
+  [touch(60, 600, 180), touch(61, 700, 180)]
+));
+controller.releaseTouches();
+check('releaseTouches mematikan mode drag', controller.isDragging === false);
+const distanceAfterRelease = controller.distance;
+const angleAfterRelease = controller.orbitAngle;
+// Sentuhan tunggal berikutnya harus kembali memutar kamera, bukan zoom.
+lookZone.dispatch('touchstart', touchEvent([touch(62, 600, 180)]));
+check('sentuhan setelah dialog kembali memutar kamera', controller.isDragging === true);
+lookZone.dispatch('touchmove', touchEvent([touch(62, 680, 180)]));
+check('yaw berubah setelah releaseTouches', controller.orbitAngle < angleAfterRelease);
+check('zoom tidak berubah setelah releaseTouches',
+  Math.abs(controller.distance - distanceAfterRelease) < 1e-9);
+lookZone.dispatch('touchend', touchEvent([touch(62, 680, 180)], []));
 
 console.log('\n[Keyboard desktop tetap berfungsi]');
 input.keys.w = true;

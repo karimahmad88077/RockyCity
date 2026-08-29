@@ -47,14 +47,14 @@ export class QuestSystem {
         from: 'Kak Dina', 
         to: 'Pak Andi', 
         item: 'Paket Seragam', 
-        description: 'Ini ada paket seragam baru untuk polisi Andi. Antarkan ya.' 
+        description: 'Ini ada makanan untuk polisi Andi. Antarkan ya.' 
       },
       { 
         id: 'q5', 
         from: 'Mas Budi', 
         to: 'Kak Dina', 
         item: 'Pita Kaset', 
-        description: 'Tolong antarkan kaset rekaman lagu baru saya ke toko Kak Dina.' 
+        description: 'Tolong antarkan kaset rekaman lagu baru saya ke Kak Dina.' 
       },
       {
         id: 'q6',
