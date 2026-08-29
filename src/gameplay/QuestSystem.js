@@ -62,13 +62,6 @@ export class QuestSystem {
         to: 'Mas Toni',
         item: 'Kunci Mobil Patroli',
         description: 'Mobil patroliku perlu diservis. Tolong bawa kuncinya ke Mas Toni si montir, ya.'
-      },
-      {
-        id: 'q7',
-        from: 'Bu Mira',
-        to: 'Pak Wali',
-        item: 'Laporan Lalu Lintas',
-        description: 'Ini laporan lalu lintas bulan ini. Tolong serahkan langsung kepada Pak Wali.'
       }
     ];
   }

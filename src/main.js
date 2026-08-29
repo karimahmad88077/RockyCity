@@ -144,16 +144,21 @@ function onWindowResize() {
 }
 
 function setupNPCClickInteraction() {
-  const canvas = renderer.domElement;
-
-  canvas.addEventListener('pointerdown', (event) => {
+  // Listener dipasang di window, bukan canvas, karena zona sentuh mobile
+  // menutupi canvas pada perangkat hybrid (laptop layar sentuh).
+  window.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'touch') return;
     pointerDownPosition = { x: event.clientX, y: event.clientY };
   });
 
-  canvas.addEventListener('pointerup', (event) => {
+  window.addEventListener('pointerup', (event) => {
+    if (event.pointerType === 'touch') return;
     const pointerStart = pointerDownPosition;
     pointerDownPosition = null;
-    if (!isGameReady || dialogSystem.isOpen || !pointerStart) return;
+    if (!pointerStart) return;
+
+    // Klik pada tombol interaksi ditangani InputManager, bukan raycast.
+    if (event.target?.closest?.('#interact-btn')) return;
 
     const dragDistance = Math.hypot(
       event.clientX - pointerStart.x,
@@ -161,25 +166,38 @@ function setupNPCClickInteraction() {
     );
     if (dragDistance > 6) return;
 
-    const bounds = canvas.getBoundingClientRect();
-    pointerPosition.set(
-      ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-      -((event.clientY - bounds.top) / bounds.height) * 2 + 1
-    );
-    npcRaycaster.setFromCamera(pointerPosition, camera);
-
-    const intersections = npcRaycaster.intersectObjects(
-      npcManager.npcs.map(npc => npc.group),
-      true
-    );
-    const clickedNPC = intersections.length
-      ? npcManager.getNPCFromObject(intersections[0].object)
-      : null;
-
-    if (!clickedNPC || !clickedNPC.isPlayerNearby(player.getPosition()) || interactCooldown > 0) return;
-    interactCooldown = 0.5;
-    interactWithNPC(clickedNPC);
+    tryTapNPC(event.clientX, event.clientY);
   });
+
+  // Di layar sentuh, zona kontrol menutupi canvas sehingga tap NPC diteruskan
+  // dari zona kamera (kanan) maupun zona analog (kiri).
+  cameraController.onTap = (clientX, clientY) => tryTapNPC(clientX, clientY);
+  inputManager.onTap = (clientX, clientY) => tryTapNPC(clientX, clientY);
+}
+
+/** Raycast pada koordinat layar; ajak bicara NPC bila kena & cukup dekat. */
+function tryTapNPC(clientX, clientY) {
+  if (!isGameReady || dialogSystem.isOpen || interactCooldown > 0) return;
+
+  const canvas = renderer.domElement;
+  const bounds = canvas.getBoundingClientRect();
+  pointerPosition.set(
+    ((clientX - bounds.left) / bounds.width) * 2 - 1,
+    -((clientY - bounds.top) / bounds.height) * 2 + 1
+  );
+  npcRaycaster.setFromCamera(pointerPosition, camera);
+
+  const intersections = npcRaycaster.intersectObjects(
+    npcManager.npcs.map(npc => npc.group),
+    true
+  );
+  const clickedNPC = intersections.length
+    ? npcManager.getNPCFromObject(intersections[0].object)
+    : null;
+
+  if (!clickedNPC || !clickedNPC.isPlayerNearby(player.getPosition())) return;
+  interactCooldown = 0.5;
+  interactWithNPC(clickedNPC);
 }
 
 function animate() {
@@ -191,6 +209,10 @@ function animate() {
   if (!dialogSystem.isOpen) {
     player.update(deltaTime, inputManager, cameraController);
     handleNPCInteraction(deltaTime);
+  } else {
+    // Zona sentuh disembunyikan saat dialog terbuka sehingga touchend tidak
+    // pernah sampai; lepas analog manual agar karakter tidak jalan terus.
+    inputManager.releaseJoystick();
   }
   // Dialog sudah ditutup (lewat tombol apa pun) → NPC kembali ke gerak biasa.
   if (talkingNPC && !dialogSystem.isOpen) {

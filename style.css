@@ -208,6 +208,9 @@ body {
 #dialog-box {
     --dialog-color: var(--secondary);
     --dialog-color-rgb: 78, 205, 196;
+    /* Warna gelembung mengikuti pihak yang sedang bicara (lihat data-speaker). */
+    --speaker-color: var(--dialog-color);
+    --speaker-color-rgb: var(--dialog-color-rgb);
     width: min(960px, 94vw);
     overflow: hidden;
     border-radius: 26px;
@@ -236,6 +239,12 @@ body {
 #dialog-box[data-mode="found"] {
     --dialog-color: #77c8ff;
     --dialog-color-rgb: 119, 200, 255;
+}
+
+/* Giliran bicara: NPC memakai warna tema, pemain memakai warna coral. */
+#dialog-box[data-speaker="player"] {
+    --speaker-color: var(--primary);
+    --speaker-color-rgb: 255, 107, 74;
 }
 
 @keyframes dialog-arrive {
@@ -274,9 +283,15 @@ body {
 
 #dialog-eyebrow,
 #dialog-quest-label,
-.dialog-player-response small,
 .quest-card-progress span {
     color: var(--dialog-color);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+}
+
+.dialog-recap small {
+    color: var(--recap-color);
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.16em;
@@ -312,14 +327,38 @@ body {
     flex-direction: column;
     align-items: center;
     min-width: 0;
-    opacity: 0.72;
-    transform: scale(0.94);
-    transition: opacity 0.25s ease, transform 0.25s ease;
+    opacity: 0.42;
+    filter: grayscale(0.55);
+    transform: scale(0.9);
+    transition: opacity 0.25s ease, transform 0.25s ease, filter 0.25s ease;
 }
 
 .dialog-character.is-speaking {
     opacity: 1;
+    filter: none;
     transform: scale(1);
+}
+
+/* Label giliran: hanya tampil di karakter yang sedang bicara. Dipakai
+   visibility agar label yang pasif juga tersembunyi dari pembaca layar. */
+.dialog-character > .turn-badge {
+    margin-top: 8px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    opacity: 0;
+    visibility: hidden;
+    color: var(--speaker-color);
+    background: rgba(var(--speaker-color-rgb), 0.14);
+    border: 1px solid rgba(var(--speaker-color-rgb), 0.42);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    transition: opacity 0.2s ease;
+}
+
+.dialog-character.is-speaking > .turn-badge {
+    opacity: 1;
+    visibility: visible;
 }
 
 .portrait-ring {
@@ -327,8 +366,14 @@ body {
     height: 108px;
     padding: 5px;
     border-radius: 34px;
-    background: linear-gradient(145deg, var(--dialog-color), rgba(255, 255, 255, 0.18));
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 24px rgba(var(--dialog-color-rgb), 0.18);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dialog-character.is-speaking .portrait-ring {
+    background: linear-gradient(145deg, var(--speaker-color), rgba(255, 255, 255, 0.18));
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32), 0 0 26px rgba(var(--speaker-color-rgb), 0.34);
 }
 
 .character-portrait {
@@ -377,11 +422,23 @@ body {
     min-height: 205px;
     padding: 21px 23px;
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.065);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background:
+        linear-gradient(135deg, rgba(var(--speaker-color-rgb), 0.13), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(var(--speaker-color-rgb), 0.34);
     box-shadow: inset 0 1px rgba(255, 255, 255, 0.06);
+    transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }
 
+/* Gelembung digeser menjauhi pembicara agar posisinya terasa berpindah sisi. */
+#dialog-box[data-speaker="npc"] .dialog-conversation {
+    transform: translateX(10px);
+}
+
+#dialog-box[data-speaker="player"] .dialog-conversation {
+    transform: translateX(-10px);
+}
+
+/* Ekor gelembung mengarah ke pihak yang bicara: NPC di kiri, pemain di kanan. */
 .dialog-conversation::before {
     content: '';
     position: absolute;
@@ -390,9 +447,28 @@ body {
     width: 18px;
     height: 18px;
     background: #202d49;
-    border-left: 1px solid rgba(255, 255, 255, 0.12);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 1px solid rgba(var(--speaker-color-rgb), 0.34);
+    border-bottom: 1px solid rgba(var(--speaker-color-rgb), 0.34);
     transform: rotate(45deg);
+    transition: border-color 0.25s ease;
+}
+
+#dialog-box[data-speaker="player"] .dialog-conversation::before {
+    left: auto;
+    right: -10px;
+    border-left: none;
+    border-bottom: none;
+    border-right: 1px solid rgba(var(--speaker-color-rgb), 0.34);
+    border-top: 1px solid rgba(var(--speaker-color-rgb), 0.34);
+}
+
+/* Baris identitas & teks ikut rata ke sisi pembicara. */
+#dialog-box[data-speaker="player"] .dialog-speaker-line {
+    flex-direction: row-reverse;
+}
+
+#dialog-box[data-speaker="player"] #dialog-text {
+    text-align: right;
 }
 
 .dialog-speaker-line {
@@ -402,12 +478,24 @@ body {
     margin-bottom: 10px;
 }
 
+.speaker-avatar {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    font-size: 0.95rem;
+    background: rgba(var(--speaker-color-rgb), 0.16);
+    border: 1px solid rgba(var(--speaker-color-rgb), 0.4);
+}
+
 .speaking-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--dialog-color);
-    box-shadow: 0 0 10px var(--dialog-color);
+    background: var(--speaker-color);
+    box-shadow: 0 0 10px var(--speaker-color);
     animation: speaker-pulse 1.4s ease-in-out infinite;
 }
 
@@ -417,7 +505,7 @@ body {
 
 #dialog-speaker {
     font-weight: 700;
-    color: var(--dialog-color);
+    color: var(--speaker-color);
     font-size: 0.84rem;
     letter-spacing: 0.04em;
 }
@@ -499,25 +587,51 @@ body {
     border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.dialog-player-response {
+.dialog-recap {
     display: flex;
     align-items: center;
     gap: 10px;
+    /* Mengisi sisa footer supaya avatar rekap benar-benar duduk di sisi pemiliknya. */
+    flex: 1 1 auto;
     min-width: 0;
+    padding: 8px 12px 8px 8px;
+    border-radius: 14px;
+    background: rgba(var(--recap-color-rgb), 0.1);
+    border: 1px solid rgba(var(--recap-color-rgb), 0.26);
 }
 
-.response-avatar {
+/* Rekap baris sebelumnya: warna & posisi avatar mengikuti pemiliknya. */
+.dialog-recap[data-speaker="npc"] {
+    --recap-color: var(--dialog-color);
+    --recap-color-rgb: var(--dialog-color-rgb);
+}
+
+.dialog-recap[data-speaker="player"] {
+    --recap-color: var(--primary);
+    --recap-color-rgb: 255, 107, 74;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    text-align: right;
+    padding: 8px 8px 8px 12px;
+}
+
+.recap-avatar {
     width: 39px;
     height: 39px;
     flex: 0 0 39px;
     display: grid;
     place-items: center;
     border-radius: 12px;
-    background: rgba(255, 107, 74, 0.14);
-    border: 1px solid rgba(255, 107, 74, 0.28);
+    font-size: 1.35rem;
+    background: rgba(var(--recap-color-rgb), 0.16);
+    border: 1px solid rgba(var(--recap-color-rgb), 0.34);
 }
 
-.dialog-player-response p {
+.dialog-recap-copy {
+    min-width: 0;
+}
+
+.dialog-recap p {
     margin-top: 2px;
     overflow: hidden;
     color: rgba(232, 238, 249, 0.78);
@@ -587,32 +701,33 @@ body {
     }
 
     .dialog-scene {
-        grid-template-columns: 78px minmax(0, 1fr) 56px;
+        grid-template-columns: 68px minmax(0, 1fr) 68px;
         gap: 9px;
-        padding: 17px 13px;
+        padding: 17px 11px;
     }
 
     .portrait-ring {
-        width: 70px;
-        height: 70px;
+        width: 62px;
+        height: 62px;
         padding: 3px;
-        border-radius: 22px;
+        border-radius: 20px;
     }
 
     .character-portrait {
+        border-radius: 17px;
+        font-size: 2rem;
+    }
+
+    /* Sisi yang bicara sedikit lebih besar agar mudah dibedakan di layar kecil. */
+    .dialog-character.is-speaking .portrait-ring {
+        width: 70px;
+        height: 70px;
+        border-radius: 22px;
+    }
+
+    .dialog-character.is-speaking .character-portrait {
         border-radius: 19px;
         font-size: 2.3rem;
-    }
-
-    .dialog-character-player .portrait-ring {
-        width: 54px;
-        height: 54px;
-        border-radius: 18px;
-    }
-
-    .dialog-character-player .character-portrait {
-        border-radius: 15px;
-        font-size: 1.8rem;
     }
 
     .dialog-character > strong {
@@ -624,9 +739,33 @@ body {
         font-size: 0.62rem;
     }
 
+    .dialog-character > .turn-badge {
+        margin-top: 6px;
+        padding: 2px 7px;
+        font-size: 0.5rem;
+        letter-spacing: 0.08em;
+    }
+
+    .speaker-avatar {
+        width: 22px;
+        height: 22px;
+        flex-basis: 22px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+    }
+
     .dialog-conversation {
         min-height: 180px;
         padding: 16px;
+    }
+
+    /* Gap mobile lebih sempit, jadi pergeseran gelembung dikurangi. */
+    #dialog-box[data-speaker="npc"] .dialog-conversation {
+        transform: translateX(4px);
+    }
+
+    #dialog-box[data-speaker="player"] .dialog-conversation {
+        transform: translateX(-4px);
     }
 
     #dialog-text {
@@ -655,6 +794,22 @@ body {
         gap: 10px;
     }
 
+    .dialog-recap {
+        padding: 7px 10px 7px 7px;
+    }
+
+    .dialog-recap[data-speaker="player"] {
+        padding: 7px 7px 7px 10px;
+    }
+
+    .recap-avatar {
+        width: 32px;
+        height: 32px;
+        flex-basis: 32px;
+        border-radius: 10px;
+        font-size: 1.1rem;
+    }
+
     #dialog-buttons {
         width: 100%;
         margin-left: 0;
@@ -668,10 +823,7 @@ body {
 /* Mobile Controls */
 #mobile-controls {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     z-index: 150;
     pointer-events: none;
     display: none;
@@ -683,34 +835,139 @@ body {
     }
 }
 
-#joystick-zone {
+/* Fallback bila media query pointer tidak cocok tetapi perangkat punya sentuh. */
+#mobile-controls.is-active {
+    display: block;
+}
+
+/* Saat dialog terbuka, kontrol sentuh dinonaktifkan agar tidak mengganggu. */
+#dialog-overlay:not(.hidden) ~ #mobile-controls {
+    display: none;
+}
+
+/* Zona sentuh: kiri untuk analog jalan, kanan untuk geser kamera. */
+.touch-zone {
     position: absolute;
-    bottom: 40px;
-    left: 40px;
-    width: 140px;
-    height: 140px;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    pointer-events: auto;
+    touch-action: none;
+    overflow: hidden;
+}
+
+#move-zone {
+    left: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#look-zone {
+    right: 0;
+}
+
+.zone-hint {
+    position: absolute;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(232, 232, 232, 0.35);
+    pointer-events: none;
+    transition: opacity 0.4s ease-out;
+}
+
+/* Petunjuk zona memudar setelah pemain memakai kontrolnya. */
+#mobile-controls.controls-used .zone-hint {
+    opacity: 0;
+}
+
+.zone-hint-left {
+    left: calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.zone-hint-right {
+    /* Diletakkan di sisi dalam agar tidak tertutup tombol interaksi. */
+    left: 16px;
+}
+
+/* Lingkaran analog: muncul di titik jari menyentuh zona kiri. */
+.joystick-base {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 132px;
+    height: 132px;
+    margin-left: -66px;
+    margin-top: -66px;
     border-radius: 50%;
     background: var(--glass-bg);
     border: 1px solid var(--glass-border);
-    pointer-events: auto;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+    pointer-events: none;
+}
+
+.joystick-base.is-active {
+    opacity: 1;
+}
+
+.joystick-thumb {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), rgba(255, 107, 74, 0.75));
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+/* Landscape HP: layar pendek → analog & tombol dibuat lebih ringkas. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 480px) {
+    .joystick-base {
+        width: 104px;
+        height: 104px;
+        margin-left: -52px;
+        margin-top: -52px;
+    }
+
+    .joystick-thumb {
+        width: 46px;
+        height: 46px;
+    }
 }
 
 #interact-btn {
     position: absolute;
-    bottom: 50px;
-    right: 40px;
-    width: 68px;
-    height: 68px;
+    bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    right: calc(28px + env(safe-area-inset-right, 0px));
+    width: 74px;
+    height: 74px;
     border-radius: 50%;
     border: 2px solid var(--primary) !important;
     color: var(--text);
-    font-size: 1.5rem;
+    font-size: 1.6rem;
     pointer-events: auto;
+    touch-action: none;
     display: flex;
     justify-content: center;
     align-items: center;
     cursor: pointer;
+    z-index: 2;
     box-shadow: 0 0 15px rgba(255, 107, 74, 0.3);
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 480px) {
+    #interact-btn {
+        width: 62px;
+        height: 62px;
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        font-size: 1.35rem;
+    }
 }
 
 #interact-btn.near-npc {

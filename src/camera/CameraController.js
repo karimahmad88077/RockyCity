@@ -22,7 +22,15 @@ export class CameraController {
     
     this.isDragging = false;
     this.previousMousePosition = { x: 0, y: 0 };
-    
+
+    // Sensitivitas geser kamera untuk sentuhan (lebih tinggi dari mouse supaya
+    // satu sapuan jempol di layar HP sudah cukup memutar pandangan).
+    this.touchSensitivity = 0.0075;
+
+    // Callback tap (dipasang dari main.js) supaya sentuhan singkat di zona
+    // kamera kanan tetap bisa memicu interaksi tap ke NPC.
+    this.onTap = null;
+
     this.setupControls();
   }
   
@@ -67,33 +75,96 @@ export class CameraController {
     };
     
     let previousTouch = null;
-    
-    const onTouchStart = (event) => {
-      if (event.target.id !== 'joystick-zone' && event.target.id !== 'interact-btn') {
-        this.isDragging = true;
-        previousTouch = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    let activeTouchId = null;
+    let touchStartInfo = null;
+    let pinchStartDistance = 0;
+    let pinchStartCameraDistance = 0;
+
+    const findTouch = (touchList, identifier) => {
+      for (let i = 0; i < touchList.length; i++) {
+        if (touchList[i].identifier === identifier) return touchList[i];
       }
+      return null;
     };
-    
+
+    const touchDistance = (touches) => Math.hypot(
+      touches[0].clientX - touches[1].clientX,
+      touches[0].clientY - touches[1].clientY
+    );
+
+    const onTouchStart = (event) => {
+      // Dua jari di zona kamera → mode pinch untuk zoom in/out.
+      if (event.touches.length >= 2) {
+        event.preventDefault();
+        this.isDragging = false;
+        activeTouchId = null;
+        previousTouch = null;
+        touchStartInfo = null;
+        pinchStartDistance = touchDistance(event.touches);
+        pinchStartCameraDistance = this.distance;
+        return;
+      }
+
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      event.preventDefault();
+
+      this.isDragging = true;
+      activeTouchId = touch.identifier;
+      previousTouch = { x: touch.clientX, y: touch.clientY };
+      touchStartInfo = { x: touch.clientX, y: touch.clientY, time: performance.now() };
+    };
+
     const onTouchMove = (event) => {
+      if (event.touches.length >= 2 && pinchStartDistance > 0) {
+        event.preventDefault();
+        const ratio = pinchStartDistance / Math.max(touchDistance(event.touches), 1);
+        this.distance = THREE.MathUtils.clamp(
+          pinchStartCameraDistance * ratio,
+          this.minDistance,
+          this.maxDistance
+        );
+        return;
+      }
+
       if (!this.isDragging || !previousTouch) return;
-      
-      const touchX = event.touches[0].clientX;
-      const touchY = event.touches[0].clientY;
-      
-      const deltaX = touchX - previousTouch.x;
-      const deltaY = touchY - previousTouch.y;
-      
-      this.orbitAngle -= deltaX * 0.005;
-      this.orbitPitch += deltaY * 0.005;
+      const touch = findTouch(event.changedTouches, activeTouchId);
+      if (!touch) return;
+      event.preventDefault();
+
+      const deltaX = touch.clientX - previousTouch.x;
+      const deltaY = touch.clientY - previousTouch.y;
+
+      this.orbitAngle -= deltaX * this.touchSensitivity;
+      this.orbitPitch += deltaY * this.touchSensitivity;
       this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch, 0.08, Math.PI / 2.6);
-      
-      previousTouch = { x: touchX, y: touchY };
+
+      previousTouch = { x: touch.clientX, y: touch.clientY };
     };
-    
-    const onTouchEnd = () => {
+
+    const onTouchEnd = (event) => {
+      if (event.touches.length < 2) pinchStartDistance = 0;
+
+      const touch = findTouch(event.changedTouches, activeTouchId);
+      if (!touch) return;
+
+      // Sentuhan singkat & hampir tanpa geseran dianggap tap → teruskan ke
+      // handler tap NPC di main.js.
+      if (touchStartInfo && typeof this.onTap === 'function') {
+        const dragDistance = Math.hypot(
+          touch.clientX - touchStartInfo.x,
+          touch.clientY - touchStartInfo.y
+        );
+        const duration = performance.now() - touchStartInfo.time;
+        if (dragDistance <= 12 && duration <= 350) {
+          this.onTap(touch.clientX, touch.clientY);
+        }
+      }
+
       this.isDragging = false;
+      activeTouchId = null;
       previousTouch = null;
+      touchStartInfo = null;
     };
 
     window.addEventListener('contextmenu', e => e.preventDefault());
@@ -101,10 +172,19 @@ export class CameraController {
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('wheel', onMouseWheel);
-    
-    window.addEventListener('touchstart', onTouchStart, { passive: false });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd);
+
+    // Kontrol kamera sentuh hanya aktif di zona kanan agar tidak bertabrakan
+    // dengan analog jalan di kiri maupun tombol interaksi.
+    const lookZone = document.getElementById('look-zone');
+    const mobileControls = document.getElementById('mobile-controls');
+    const touchTarget = lookZone || window;
+    touchTarget.addEventListener('touchstart', (event) => {
+      if (mobileControls) mobileControls.classList.add('controls-used');
+      onTouchStart(event);
+    }, { passive: false });
+    touchTarget.addEventListener('touchmove', onTouchMove, { passive: false });
+    touchTarget.addEventListener('touchend', onTouchEnd);
+    touchTarget.addEventListener('touchcancel', onTouchEnd);
   }
   
   calculateDesiredPosition() {

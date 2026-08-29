@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Rocky World — Tiny City Delivery Adventure</title>
     <!-- Google Font 'Outfit' -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <!-- Main Stylesheet -->
-  <script type="module" crossorigin src="/assets/index-CgFSyXhN.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-DwOQBI4E.css">
+  <script type="module" crossorigin src="/assets/index-BB4D_1m7.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-BUqrs4y2.css">
 </head>
 <body>
     <!-- Game Container -->
@@ -29,7 +29,7 @@
             </div>
             <div id="progress-text">0%</div>
             
-            <p id="loading-tip">Tip: Gunakan WASD / Arrow Keys untuk bergerak.</p>
+            <p id="loading-tip">Tip: WASD / panah di keyboard, atau analog kiri untuk jalan &amp; geser layar kanan untuk memutar kamera.</p>
         </div>
     </div>
 
@@ -67,13 +67,15 @@
                     </div>
                     <strong id="dialog-npc-name">NPC</strong>
                     <span id="dialog-npc-role">Penduduk</span>
+                    <span class="turn-badge">SEDANG BICARA</span>
                 </div>
 
                 <div class="dialog-conversation">
                     <div class="dialog-speaker-line">
+                        <span id="dialog-speaker-avatar" class="speaker-avatar" aria-hidden="true">👵</span>
                         <span class="speaking-dot"></span>
                         <span id="dialog-speaker">NPC Name</span>
-                        <span class="dialog-says">berkata</span>
+                        <span id="dialog-says" class="dialog-says">berkata</span>
                     </div>
                     <div id="dialog-text">Pesan akan muncul di sini...</div>
 
@@ -98,16 +100,17 @@
                         </div>
                     </div>
                     <strong>Rocky</strong>
-                    <span>Kurir Kota</span>
+                    <span>Kamu — Kurir Kota</span>
+                    <span class="turn-badge">SEDANG BICARA</span>
                 </div>
             </div>
 
             <div class="dialog-footer">
-                <div id="dialog-player-response" class="dialog-player-response hidden">
-                    <span class="response-avatar">🧑‍🚀</span>
-                    <div>
-                        <small>ROCKY</small>
-                        <p id="dialog-response-text">Aku siap membantu!</p>
+                <div id="dialog-recap" class="dialog-recap hidden" data-speaker="npc">
+                    <span id="dialog-recap-avatar" class="recap-avatar" aria-hidden="true">👵</span>
+                    <div class="dialog-recap-copy">
+                        <small id="dialog-recap-name">NPC</small>
+                        <p id="dialog-recap-text">Baris sebelumnya muncul di sini.</p>
                     </div>
                 </div>
                 <div id="dialog-buttons">
@@ -117,10 +120,22 @@
         </div>
     </div>
 
-    <!-- Mobile Controls (Virtual Joystick & Action Button) -->
+    <!-- Mobile Controls: analog jalan (kiri) & geser kamera (kanan) -->
     <div id="mobile-controls">
-        <div id="joystick-zone"></div>
-        <button id="interact-btn" class="glass-panel">
+        <!-- Zona kiri: analog berjalan, titik tumpu mengikuti posisi jari -->
+        <div id="move-zone" class="touch-zone" aria-hidden="true">
+            <div id="joystick-base" class="joystick-base">
+                <div id="joystick-thumb" class="joystick-thumb"></div>
+            </div>
+            <span class="zone-hint zone-hint-left">Analog jalan</span>
+        </div>
+
+        <!-- Zona kanan: geser untuk memutar kamera, dua jari untuk zoom -->
+        <div id="look-zone" class="touch-zone" aria-hidden="true">
+            <span class="zone-hint zone-hint-right">Geser kamera</span>
+        </div>
+
+        <button id="interact-btn" class="glass-panel" aria-label="Berinteraksi">
             <span class="interact-icon">✋</span>
         </button>
     </div>

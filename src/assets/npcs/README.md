@@ -13,7 +13,6 @@ Pak Andi   (police)         -> polis.glb
 Mbak Bunga (florist)        -> mbak-yeyen.glb
 Mas Budi   (musician)       -> npc4-download.glb
 Nenek Tini (grandma)        -> nenek.glb
-Pak Wali   (mayor)          -> xealist.glb
 Kak Dina   (shopkeeper)     -> npc5.glb
 Pak Bagas  (police-patrol)  -> polisi1.glb
 Bu Mira    (police-traffic) -> polisi2.glb

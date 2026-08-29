@@ -2,16 +2,20 @@ import { audioManager } from '../utils/AudioManager.js';
 
 const ROLE_LABELS = {
   baker: 'Pembuat Roti', teacher: 'Guru', police: 'Polisi', florist: 'Penjual Bunga',
-  musician: 'Musisi', grandma: 'Nenek', mayor: 'Wali Kota', shopkeeper: 'Penjaga Toko',
-  mechanic: 'Montir',
+  musician: 'Musisi', grandma: 'Nenek', shopkeeper: 'Penjaga Toko',
+  mechanic: 'Montir', city: 'Kota Seismic Rocky',
   chicken: 'Ayam yang Hilang', cat: 'Kucing yang Hilang'
 };
 
 const ROLE_EMOJIS = {
   baker: '👨‍🍳', teacher: '👩‍🏫', police: '👮', florist: '👩‍🌾', musician: '🧑‍🎤',
-  grandma: '👵', mayor: '🎩', shopkeeper: '🧑‍💼', mechanic: '🔧',
+  grandma: '👵', shopkeeper: '🧑‍💼', mechanic: '🔧', city: '🎉',
   chicken: '🐔', cat: '🐈'
 };
+
+/** Identitas pemain: dipakai untuk mendeteksi & menandai giliran bicara Rocky. */
+const PLAYER_NAME = 'Rocky';
+const PLAYER_EMOJI = '🧑‍🚀';
 
 export class DialogSystem {
   constructor() {
@@ -36,8 +40,12 @@ export class DialogSystem {
     this.questTitle = document.getElementById('dialog-quest-title');
     this.questObjective = document.getElementById('dialog-quest-objective');
     this.questProgress = document.getElementById('dialog-quest-progress');
-    this.playerResponse = document.getElementById('dialog-player-response');
-    this.responseText = document.getElementById('dialog-response-text');
+    this.speakerAvatar = document.getElementById('dialog-speaker-avatar');
+    this.saysEl = document.getElementById('dialog-says');
+    this.recap = document.getElementById('dialog-recap');
+    this.recapAvatar = document.getElementById('dialog-recap-avatar');
+    this.recapName = document.getElementById('dialog-recap-name');
+    this.recapText = document.getElementById('dialog-recap-text');
 
     this.isOpen = false;
     this.typingSpeed = 26;
@@ -45,6 +53,9 @@ export class DialogSystem {
     this.isTyping = false;
     this.fullText = '';
     this.currentButtons = [];
+    // Identitas lawan bicara + baris terakhir, dipakai untuk menandai giliran.
+    this.npcIdentity = { name: 'NPC', emoji: '🙂' };
+    this.lastLine = null;
 
     this.overlay?.addEventListener('click', (event) => {
       if (this.isTyping && event.target.tagName !== 'BUTTON') this.skipTyping();
@@ -55,17 +66,22 @@ export class DialogSystem {
     this.box.dataset.mode = mode;
     this.npcName.textContent = character.name;
     this.npcRole.textContent = ROLE_LABELS[character.role] || 'Penduduk Kota';
-    this.npcEmoji.textContent = ROLE_EMOJIS[character.role] || '🙂';
+    const emoji = ROLE_EMOJIS[character.role] || '🙂';
+    this.npcEmoji.textContent = emoji;
+    this.npcIdentity = { name: character.name, emoji };
     const color = character.config?.outfitColor ?? 0x607d8b;
     this.npcPortrait.style.setProperty('--portrait-color', `#${Number(color).toString(16).padStart(6, '0')}`);
-    this.npcCharacter.classList.add('is-speaking');
-    this.playerCharacter.classList.remove('is-speaking');
+    this.setActiveSpeaker(character.name, false);
     this.questCard.classList.add('hidden');
-    this.playerResponse.classList.add('hidden');
+    this.lastLine = null;
+    this.recap.classList.add('hidden');
   }
 
-  setActiveSpeaker(speaker, isPlayer = speaker === 'Rocky') {
+  /** Pindahkan seluruh penanda giliran (gelembung, avatar, sorotan) ke pembicara. */
+  setActiveSpeaker(speaker, isPlayer = speaker === PLAYER_NAME) {
     this.speakerEl.textContent = speaker;
+    this.speakerAvatar.textContent = isPlayer ? PLAYER_EMOJI : this.npcIdentity.emoji;
+    this.saysEl.textContent = isPlayer ? 'menjawab' : 'berkata';
     this.playerCharacter.classList.toggle('is-speaking', isPlayer);
     this.npcCharacter.classList.toggle('is-speaking', !isPlayer);
     this.box.dataset.speaker = isPlayer ? 'player' : 'npc';
@@ -87,10 +103,17 @@ export class DialogSystem {
     this.questCard.classList.remove('hidden');
   }
 
-  setPlayerResponse(message) {
-    this.responseText.textContent = message;
-    this.playerResponse.classList.remove('hidden');
-    this.playerCharacter.classList.add('is-speaking');
+  /** Tampilkan baris sebelumnya di footer supaya alur bolak-balik tetap terbaca. */
+  setRecap(line) {
+    if (!line) {
+      this.recap.classList.add('hidden');
+      return;
+    }
+    this.recap.dataset.speaker = line.isPlayer ? 'player' : 'npc';
+    this.recapAvatar.textContent = line.isPlayer ? PLAYER_EMOJI : this.npcIdentity.emoji;
+    this.recapName.textContent = line.speaker;
+    this.recapText.textContent = line.text;
+    this.recap.classList.remove('hidden');
   }
 
   clearTyping() {
@@ -109,16 +132,16 @@ export class DialogSystem {
     if (!this.overlay) return;
     this.clearTyping();
     if (!this.box.dataset.mode) {
-      this.setupDialog({ name: speaker, role: 'mayor', config: { outfitColor: 0xffd700 } });
+      this.setupDialog({ name: speaker, role: 'city', config: { outfitColor: 0xffd700 } });
       this.setStage({ eyebrow: 'PENGUMUMAN KOTA', title: 'Kabar Baik', icon: '🎉', status: 'SELESAI' });
     }
     this.isOpen = true;
     this.fullText = text;
     this.currentButtons = buttons;
-    const isPlayer = speaker === 'Rocky';
+    const isPlayer = speaker === PLAYER_NAME;
     this.setActiveSpeaker(speaker, isPlayer);
-    if (isPlayer) this.setPlayerResponse(text);
-    else this.playerResponse.classList.add('hidden');
+    this.setRecap(this.lastLine);
+    this.lastLine = { speaker, text, isPlayer };
     this.textEl.textContent = '';
     this.buttonsEl.innerHTML = '';
     this.overlay.classList.remove('hidden');
@@ -160,14 +183,14 @@ export class DialogSystem {
   }
 
   showAnnouncement(title, text, buttons = []) {
-    const mayor = {
-      name: 'Pak Wali',
-      role: 'mayor',
+    const announcer = {
+      name: 'Kabar Kota',
+      role: 'city',
       config: { outfitColor: 0xffd700 }
     };
-    this.setupDialog(mayor, 'announcement');
+    this.setupDialog(announcer, 'announcement');
     this.setStage({ eyebrow: 'PENGUMUMAN KOTA', title, icon: '🎉', status: 'SELESAI' });
-    this.show(mayor.name, text, buttons);
+    this.show(announcer.name, text, buttons);
   }
 
   showQuestOffer(npc, quest, onAccept, onDecline) {
@@ -183,7 +206,7 @@ export class DialogSystem {
         label: 'Terima Quest ✓',
         type: 'primary',
         close: false,
-        action: () => this.show('Rocky', quest.type === 'animal_rescue'
+        action: () => this.show(PLAYER_NAME, quest.type === 'animal_rescue'
           ? 'Tentu, aku akan mencarinya dan membawanya pulang dengan selamat!'
           : `Tentu! Aku akan mengantarkan ${quest.item} kepada ${quest.to}.`, [
           {
@@ -197,7 +220,7 @@ export class DialogSystem {
         label: 'Nanti Dulu',
         type: 'secondary',
         close: false,
-        action: () => this.show('Rocky', 'Maaf, aku belum bisa membantu sekarang. Aku akan kembali lagi nanti.', [
+        action: () => this.show(PLAYER_NAME, 'Maaf, aku belum bisa membantu sekarang. Aku akan kembali lagi nanti.', [
           { label: 'Sampai Nanti 👋', type: 'secondary', action: onDecline }
         ])
       }
@@ -234,7 +257,7 @@ export class DialogSystem {
         label: 'Tenangkan Hewan',
         type: 'primary',
         close: false,
-        action: () => this.show('Rocky', allFound
+        action: () => this.show(PLAYER_NAME, allFound
           ? `Kalian semua sudah aman. Ayo kembali kepada ${quest.to}!`
           : `${animalLabel.charAt(0).toUpperCase() + animalLabel.slice(1)} ini sudah aman. Aku akan mencari yang lainnya!`, [
           { label: allFound ? `Bawa ke ${quest.to} →` : 'Lanjut Cari →', type: 'primary', action: onRescue }
@@ -260,7 +283,7 @@ export class DialogSystem {
     const text = quest.type === 'animal_rescue'
       ? `Syukurlah, ${quest.item} sudah kembali! Terima kasih sudah menemukan dan membawanya pulang, Rocky.`
       : `Wah, ${quest.item} sudah sampai dengan selamat! Terima kasih banyak, Rocky.`;
-    this.show('Rocky', rockyText, [
+    this.show(PLAYER_NAME, rockyText, [
       {
         label: 'Dengarkan Balasan →',
         type: 'primary',
@@ -280,7 +303,7 @@ export class DialogSystem {
         label: 'Balas Sapaan →',
         type: 'primary',
         close: false,
-        action: () => this.show('Rocky', npc.rockyReply || 'Halo juga! Senang bertemu denganmu hari ini.', [
+        action: () => this.show(PLAYER_NAME, npc.rockyReply || 'Halo juga! Senang bertemu denganmu hari ini.', [
           {
             label: 'Lanjutkan →',
             type: 'primary',
@@ -300,9 +323,10 @@ export class DialogSystem {
     this.overlay.classList.add('hidden');
     this.buttonsEl.innerHTML = '';
     this.questCard.classList.add('hidden');
-    this.playerResponse.classList.add('hidden');
+    this.recap.classList.add('hidden');
     this.fullText = '';
     this.currentButtons = [];
+    this.lastLine = null;
     delete this.box.dataset.mode;
     delete this.box.dataset.speaker;
     this.isOpen = false;

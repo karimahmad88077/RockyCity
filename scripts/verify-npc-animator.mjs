@@ -81,7 +81,7 @@ const QUATERNIUS_SANITIZED = {
   footL: 'FootL', footR: 'FootR'
 };
 
-// Rig npc5.glb/xealist.glb: ejaan `Upperarm`, `ForeArm`, `Thigh`, dan sufiks
+// Rig npc5.glb: ejaan `Upperarm`, `ForeArm`, `Thigh`, dan sufiks
 // angka Blender pada tulang tungkai bawah (`ShinL001`). Bone panggul di rig ini
 // bernama `Bone`, bukan `Hips`.
 const RIG_MIXAMO_LIKE = {
@@ -207,7 +207,7 @@ function runCase(label, names, options) {
 runCase('Rig Quaternius (npc1/npc4/npc5/BakeryNPC)', QUATERNIUS, { energy: 1, rate: 1, seed: 0.4 });
 runCase('Rig Quaternius pasca-sanitasi GLTFLoader (tanpa titik)', QUATERNIUS_SANITIZED,
   { energy: 1, rate: 1, seed: 0.4 });
-runCase('Rig npc5/xealist (Upperarm, ForeArm, ShinL001)', RIG_MIXAMO_LIKE,
+runCase('Rig npc5 (Upperarm, ForeArm, ShinL001)', RIG_MIXAMO_LIKE,
   { energy: 1, rate: 1, seed: 0.7 });
 runCase('Rig polis.glb', POLIS, { energy: 1, rate: 1, seed: 1.1 });
 runCase('NPC duduk (Nenek Tini)', QUATERNIUS, { sitting: true, energy: 0.55, rate: 0.9, seed: 2 });

@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "verify:npc": "node scripts/verify-npc-animator.mjs && node scripts/verify-npc-wander.mjs"
+    "verify:npc": "node scripts/verify-npc-animator.mjs && node scripts/verify-npc-wander.mjs",
+    "verify:controls": "node scripts/verify-mobile-controls.mjs",
+    "verify:dialog": "node scripts/verify-dialog-speaker.mjs"
   },
   "devDependencies": {
     "vite": "^8.2.0"

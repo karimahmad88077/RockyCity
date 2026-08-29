@@ -171,21 +171,6 @@ export const NPC_LIST = [
     modelFile: 'nenek.glb'
   },
   {
-    id: 'mayor',
-    name: 'Pak Wali',
-    role: 'mayor',
-    greeting: 'Kota kita semakin hari semakin makmur berkat kerja keras para kurir!',
-    rockyReply: 'Aku senang bisa membantu, Pak Wali. Kota ini terasa hidup karena semua orang saling mendukung.',
-    followUp: 'Pertahankan semangat itu, Rocky. Kota ini bangga kepadamu!',
-    spawnArea: 'city',
-    theta: 5.5,
-    phi: 1.0,
-    bodyColor: 0xffd5b8,
-    outfitColor: 0xffd700,
-    accessory: 'topHat',
-    modelFile: 'xealist.glb'
-  },
-  {
     id: 'shopkeeper',
     name: 'Kak Dina',
     role: 'shopkeeper',
