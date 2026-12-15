@@ -63,7 +63,7 @@ export class NPC {
     const url = getModelUrl(this.config);
     if (!url) {
       const expectedFile = this.config.modelFile || `${this.id}.glb`;
-      console.info(`Model NPC "${this.id}" belum tersedia di src/assets/npcs/${expectedFile}.`);
+      console.info(`Model NPC \"${this.id}\" belum tersedia di src/assets/npcs/${expectedFile}.`);
       return;
     }
 
@@ -86,7 +86,7 @@ export class NPC {
 
       this.setupAnimator(model);
     }, undefined, (error) => {
-      console.warn(`Gagal memuat model NPC "${this.id}" dari ${url}.`, error);
+      console.warn(`Gagal memuat model NPC \"${this.id}\" dari ${url}.`, error);
     });
   }
 
@@ -101,13 +101,10 @@ export class NPC {
     });
 
     if (!animator.init()) {
-      // Model tanpa bone (mis. mesh statis) tetap ditampilkan tanpa animasi.
-      console.info(`NPC "${this.id}" tidak punya rig yang dikenali; animasi prosedural dilewati.`);
+      console.info(`NPC \"${this.id}\" tidak punya rig yang dikenali; animasi prosedural dilewati.`);
       return;
     }
 
-    // Model tanpa klip animasi masih berdiri A-pose dengan lengan terentang;
-    // turunkan lengannya lebih dulu supaya gestur terlihat wajar.
     if (!this.mixer) animator.relaxRestPose();
 
     this.animator = animator;
@@ -118,13 +115,29 @@ export class NPC {
     const size = box.getSize(new THREE.Vector3());
     if (size.y <= 0) return;
 
-    const scale = (this.config.modelHeight || 1.8) / size.y;
-    model.scale.setScalar(scale * (this.config.modelScale || 1));
+    // Target height ~1.8 unit. Scale uniformly based on height.
+    const targetHeight = this.config.modelHeight || 1.8;
+    const scale = targetHeight / size.y;
+    const finalScale = scale * (this.config.modelScale || 1);
+    model.scale.setScalar(finalScale);
+
+    // Recompute after scale and center horizontally, put feet on ground.
     const normalizedBox = new THREE.Box3().setFromObject(model);
     const center = normalizedBox.getCenter(new THREE.Vector3());
     model.position.x -= center.x;
     model.position.z -= center.z;
     model.position.y -= normalizedBox.min.y;
+
+    // Optional slight proportion correction if model is extremely wide/thin after height scale.
+    const newSize = normalizedBox.getSize(new THREE.Vector3());
+    const widthRatio = newSize.x / newSize.y;
+    if (widthRatio > 0.85) {
+      // Too wide (common on some exported models) — slightly compress X
+      model.scale.x *= 0.92;
+    } else if (widthRatio < 0.28) {
+      model.scale.x *= 1.08;
+    }
+
     model.rotation.y = this.config.modelRotationY || 0;
   }
 
@@ -199,26 +212,15 @@ export class NPC {
     this.animator?.setTalking(isTalking);
   }
 
-  /**
-   * Memutar badan NPC ke satu arah dunia secara halus (jalur terpendek).
-   * @param {number} targetY  rotasi Y tujuan (radian)
-   * @param {number} smoothing 0..1 per frame
-   */
   turnTowards(targetY, smoothing) {
     const delta = targetY - this.group.rotation.y;
     this.group.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * smoothing;
   }
 
-  /**
-   * @param {number} deltaTime
-   * @param {THREE.Vector3} [playerPosition] Posisi pemain; dipakai supaya NPC
-   *   menoleh dan menghadap pemain saat berdekatan.
-   */
   update(deltaTime, playerPosition = null) {
     this.animationTime += deltaTime;
     this.mixer?.update(deltaTime);
 
-    // ---- perhatian ke pemain ----
     const distanceToPlayer = playerPosition
       ? this.group.position.distanceTo(playerPosition)
       : Infinity;
