@@ -110,10 +110,13 @@ export const NPC_LIST = [
     spawnArea: 'city',
     theta: 2.3,
     phi: 1.4,
-    bodyColor: 0xffd5b8,
-    outfitColor: 0x1a237e,
+    bodyColor: 0xf5e6d3,
+    outfitColor: 0x3949ab,   // sama dengan Bu Mira
     accessory: 'policeCap',
-    modelFile: 'polis.glb'
+    modelFile: 'polis.glb',
+    modelHeight: 1.75,
+    modelScale: 0.90,
+    animEnergy: 0.70
   },
   {
     id: 'florist',
@@ -215,10 +218,9 @@ export const NPC_LIST = [
     accessory: 'policeCap',
     modelFile: 'polisi2.glb',
     // polisi2.glb (metarig Blender) sering muncul terlalu lebar / lengan terentang.
-    // Turunkan sedikit tinggi & skala, dan kurangi energi animasi supaya pose lebih wajar.
-    modelHeight: 1.72,
-    modelScale: 0.88,
-    animEnergy: 0.75
+    modelHeight: 1.70,
+    modelScale: 0.85,
+    animEnergy: 0.65
   },
   {
     id: 'mechanic',
