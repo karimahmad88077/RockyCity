@@ -92,33 +92,6 @@ export const NPC_LIST = [
     modelFile: 'npc1-download.glb'
   },
   {
-    id: 'police',
-    name: 'Pak Andi',
-    role: 'police',
-    greeting: 'Lapor! Suasana kota hari ini aman dan damai.',
-    rockyReply: 'Syukurlah, Pak Andi. Dengan kota yang aman, aku bisa mengantar paket dengan tenang.',
-    followUp: 'Tetap patuhi marka jalan dan hati-hati saat melewati persimpangan, Rocky!',
-    // Berjaga di depan kantor polisi. polici.glb ada di x=22, z=-42 dengan
-    // footprint 18, jadi dinding depannya di z=-33 dan collider gedungnya
-    // berradius 12,09. Rocky paling dekat hanya bisa sampai z=-29,31, dan dari
-    // sana jarak ke titik ini 2,69 — masuk radius interaksi 3,5. Titik ini
-    // berada di perkerasan plaza ujung jalan cabang; getSurfaceHeight()
-    // mengembalikan 0,07 di sini dan resolvePosition memakai fungsi yang sama,
-    // jadi NPC menapak pas, tidak mengambang.
-    position: { x: 22, z: -32 },
-    rotationY: 0,
-    spawnArea: 'city',
-    theta: 2.3,
-    phi: 1.4,
-    bodyColor: 0xf5e6d3,
-    outfitColor: 0x3949ab,   // sama dengan Bu Mira
-    accessory: 'policeCap',
-    modelFile: 'polis.glb',
-    modelHeight: 1.75,
-    modelScale: 0.90,
-    animEnergy: 0.70
-  },
-  {
     id: 'florist',
     name: 'Mbak Bunga',
     role: 'florist',
@@ -202,25 +175,6 @@ export const NPC_LIST = [
     outfitColor: 0x283593,
     accessory: 'policeCap',
     modelFile: 'polisi1.glb'
-  },
-  {
-    id: 'police-traffic',
-    name: 'Bu Mira',
-    role: 'police',
-    greeting: 'Lampu lalu lintas di persimpangan sudah kuperiksa, semuanya normal.',
-    rockyReply: 'Terima kasih, Bu Mira. Jadi lebih tenang mengantar paket lewat persimpangan.',
-    followUp: 'Sama-sama, Rocky. Kalau ada kendaraan parkir sembarangan, laporkan padaku.',
-    spawnArea: 'city',
-    theta: 2.9,
-    phi: 1.25,
-    bodyColor: 0xf5e6d3,
-    outfitColor: 0x3949ab,
-    accessory: 'policeCap',
-    modelFile: 'polisi2.glb',
-    // polisi2.glb (metarig Blender) sering muncul terlalu lebar / lengan terentang.
-    modelHeight: 1.70,
-    modelScale: 0.85,
-    animEnergy: 0.65
   },
   {
     id: 'mechanic',
