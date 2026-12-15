@@ -213,7 +213,12 @@ export const NPC_LIST = [
     bodyColor: 0xf5e6d3,
     outfitColor: 0x3949ab,
     accessory: 'policeCap',
-    modelFile: 'polisi2.glb'
+    modelFile: 'polisi2.glb',
+    // polisi2.glb (metarig Blender) sering muncul terlalu lebar / lengan terentang.
+    // Turunkan sedikit tinggi & skala, dan kurangi energi animasi supaya pose lebih wajar.
+    modelHeight: 1.72,
+    modelScale: 0.88,
+    animEnergy: 0.75
   },
   {
     id: 'mechanic',
