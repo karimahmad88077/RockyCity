@@ -74,6 +74,16 @@ export class NPC {
         if (child.isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
+          // Force consistent outfit color for police so Pak Andi and Bu Mira match.
+          if (this.config.outfitColor && (this.config.role === 'police' || this.config.forceOutfitColor)) {
+            const mat = child.material;
+            if (mat) {
+              const cloned = mat.clone();
+              cloned.color = new THREE.Color(this.config.outfitColor);
+              if (cloned.map) cloned.map = null; // drop texture so solid color shows
+              child.material = cloned;
+            }
+          }
         }
       });
       this.modelGroup.add(model);
